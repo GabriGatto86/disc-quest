@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DISC Quest — Teste Comportamental por Gabriel Gatto</title>
+<meta name="description" content="Descubra seu perfil DISC jogando! por Gabriel Gatto • Banco Daycoval">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#F9C74F;--red:#E63946;--grn:#2DC653;--blu:#4361EE;
+  --yel:#FFD650;--purp:#7209B7;--pink:#F72585;--dark:#06021A;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;font-family:'Poppins',sans-serif;background:var(--dark);overflow:hidden;}
+
+/* canvas full screen */
+#gc{display:block;position:fixed;top:0;left:0;width:100%;height:100%;}
+
+/* SCREENS */
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:20;}
+.scr.on{opacity:1;pointer-events:all;}
+
+/* AVATAR */
+#sAvatar{
+  background:linear-gradient(160deg,#06021A 0%,#0E0828 55%,#081A50 100%);
+  overflow-y:auto;
+  justify-content:flex-start;
+  padding-top:20px;
+  padding-bottom:20px;
+  -webkit-overflow-scrolling:touch;
+}
+.logo{font-size:clamp(1.4rem,5vw,2.2rem);font-weight:900;color:var(--gold);letter-spacing:-1px;text-shadow:0 0 30px rgba(249,199,79,.4);margin-bottom:2px;text-align:center;width:100%;}
+.logo-sub{font-size:clamp(.62rem,2.5vw,.75rem);color:rgba(255,255,255,.38);margin-bottom:14px;text-align:center;width:100%;}
+.sec-label{font-size:clamp(.55rem,2vw,.62rem);font-weight:700;color:var(--gold);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;align-self:flex-start;width:100%;max-width:500px;}
+.av-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;max-width:500px;margin-bottom:12px;}
+.av-card{background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 4px 6px;text-align:center;cursor:pointer;transition:all .18s;-webkit-tap-highlight-color:transparent;}
+.av-card:hover{background:rgba(249,199,79,.08);border-color:rgba(249,199,79,.35);}
+.av-card:active{transform:scale(0.95);}
+.av-card.sel{border-color:var(--gold);background:rgba(249,199,79,.13);box-shadow:0 0 16px rgba(249,199,79,.2);}
+.av-emoji{font-size:clamp(1.6rem,6vw,2.2rem);display:block;margin-bottom:3px;}
+.av-name{font-size:clamp(.5rem,1.8vw,.6rem);color:rgba(255,255,255,.5);font-weight:600;}
+.av-card.sel .av-name{color:var(--gold);}
+.nm-wrap{width:100%;max-width:500px;margin-bottom:12px;}
+.nm-wrap label{display:block;font-size:clamp(.52rem,2vw,.6rem);font-weight:700;color:var(--gold);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+.nm-wrap input{width:100%;padding:12px 15px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);border-radius:11px;color:#fff;font-family:'Poppins',sans-serif;font-size:clamp(.88rem,3vw,1rem);font-weight:600;outline:none;transition:border-color .2s;}
+.nm-wrap input:focus{border-color:var(--gold);}
+.nm-wrap input::placeholder{color:rgba(255,255,255,.2);font-weight:400;}
+.btn-go{width:100%;max-width:500px;padding:14px;background:linear-gradient(135deg,var(--gold),#F4961E);border:none;border-radius:11px;font-family:'Poppins',sans-serif;font-size:clamp(.9rem,3vw,1rem);font-weight:800;color:#1A0800;cursor:pointer;transition:all .18s;box-shadow:0 5px 20px rgba(249,199,79,.3);-webkit-tap-highlight-color:transparent;}
+.btn-go:active{transform:scale(0.98);}
+.btn-go:disabled{opacity:.3;cursor:not-allowed;}
+.credit{margin-top:10px;font-size:.52rem;color:rgba(255,255,255,.18);text-align:center;}
+
+/* QUESTION */
+#sQ{background:rgba(0,0,0,.93);backdrop-filter:blur(8px);padding:14px;}
+.qbox{width:100%;max-width:500px;background:#0E0828;border-radius:20px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.08);}
+.qhead{padding:16px 18px 12px;}
+.qtype-row{display:flex;align-items:center;gap:7px;margin-bottom:9px;}
+.qbadge{padding:3px 12px;border-radius:18px;font-size:.62rem;font-weight:800;letter-spacing:.7px;}
+.qbadge.D{background:var(--red);color:#fff;}
+.qbadge.I{background:var(--yel);color:#1A0800;}
+.qbadge.S{background:var(--grn);color:#fff;}
+.qbadge.C{background:var(--blu);color:#fff;}
+.qtype-name{font-size:.65rem;font-weight:700;}
+.qcnt{font-size:.58rem;color:rgba(255,255,255,.35);margin-left:auto;}
+.qbar-bg{height:3px;background:rgba(255,255,255,.07);border-radius:2px;margin-bottom:12px;}
+.qbar-fill{height:100%;border-radius:2px;transition:width .5s;}
+.qbar-fill.D{background:var(--red);}.qbar-fill.I{background:var(--yel);}
+.qbar-fill.S{background:var(--grn);}.qbar-fill.C{background:var(--blu);}
+.qtxt{font-size:.88rem;font-weight:700;color:#fff;line-height:1.5;}
+.qopts{padding:7px 13px 16px;display:flex;flex-direction:column;gap:6px;}
+.qopt{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.09);border-radius:11px;padding:10px 13px;cursor:pointer;transition:all .15s;text-align:left;width:100%;font-family:'Poppins',sans-serif;}
+.qopt:hover:not(.off){background:rgba(249,199,79,.09);border-color:rgba(249,199,79,.35);}
+.qopt.chosen{background:rgba(249,199,79,.16);border-color:var(--gold);}
+.qopt.off{pointer-events:none;opacity:.45;}
+.qopt.chosen.off{opacity:1;}
+.qletter{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:800;flex-shrink:0;background:rgba(255,255,255,.09);color:rgba(255,255,255,.5);}
+.qopt.chosen .qletter{background:var(--gold);color:#1A0800;}
+.qoptxt{font-size:.78rem;font-weight:600;color:rgba(255,255,255,.8);line-height:1.38;}
+.qopt.chosen .qoptxt{color:var(--gold);}
+
+/* RESULT */
+#sResult{background:linear-gradient(160deg,#06021A 0%,#0E0828 55%,#081A50 100%);overflow-y:auto;justify-content:flex-start;padding-top:28px;padding-bottom:28px;-webkit-overflow-scrolling:touch;}
+.res-wrap{width:100%;max-width:460px;}
+.res-trophy{font-size:2.6rem;text-align:center;margin-bottom:5px;}
+.res-title{font-size:1.25rem;font-weight:900;color:var(--gold);margin-bottom:2px;text-align:center;}
+.res-player{font-size:.78rem;color:rgba(255,255,255,.4);margin-bottom:14px;text-align:center;}
+.rcard{background:rgba(255,255,255,.05);border-radius:16px;padding:14px 18px;border:1px solid rgba(255,255,255,.08);margin-bottom:13px;}
+.rcard-lbl{font-size:.58rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+.animal-row{display:flex;align-items:flex-start;gap:12px;}
+.animal-big{font-size:2.8rem;flex-shrink:0;line-height:1;}
+.animal-name{font-size:.95rem;font-weight:800;color:#fff;margin-bottom:5px;}
+.animal-desc{font-size:.75rem;color:rgba(255,255,255,.7);line-height:1.65;}
+.res-badge{display:inline-flex;align-items:center;gap:5px;padding:6px 16px;border-radius:22px;font-size:.88rem;font-weight:800;letter-spacing:.5px;margin-bottom:10px;}
+.res-bars{display:flex;flex-direction:column;gap:7px;margin-bottom:10px;}
+.rbar-row{display:flex;align-items:center;gap:7px;}
+.rbar-lbl{font-size:.7rem;font-weight:800;width:15px;text-align:center;}
+.rbar-bg{flex:1;height:17px;background:rgba(255,255,255,.07);border-radius:9px;overflow:hidden;}
+.rbar-fill{height:100%;border-radius:9px;display:flex;align-items:center;padding-left:7px;font-size:.54rem;font-weight:800;color:#fff;width:0%;transition:width 1.3s cubic-bezier(.4,0,.2,1);}
+.rbar-fill.I{color:#1A0800;}
+.res-desc{font-size:.76rem;color:rgba(255,255,255,.72);line-height:1.68;margin-bottom:9px;}
+.res-traits{display:flex;flex-wrap:wrap;gap:4px;}
+.res-trait{padding:3px 10px;border-radius:18px;font-size:.58rem;font-weight:600;background:rgba(255,255,255,.07);color:rgba(255,255,255,.65);}
+.conn-card{background:rgba(255,255,255,.04);border-radius:16px;padding:14px 18px;border:1px solid rgba(255,255,255,.07);margin-bottom:13px;}
+.conn-card h3{font-size:.58rem;font-weight:700;color:var(--gold);letter-spacing:2px;text-transform:uppercase;margin-bottom:7px;}
+.conn-card p{font-size:.76rem;color:rgba(255,255,255,.7);line-height:1.68;}
+.btn-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;}
+.btn-p{flex:1;min-width:130px;padding:12px;background:linear-gradient(135deg,var(--gold),#F4961E);border:none;border-radius:11px;font-family:'Poppins',sans-serif;font-size:.82rem;font-weight:800;color:#1A0800;cursor:pointer;box-shadow:0 5px 18px rgba(249,199,79,.26);transition:all .18s;}
+.btn-p:hover{transform:translateY(-2px);}
+.btn-s{flex:1;min-width:130px;padding:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:11px;font-family:'Poppins',sans-serif;font-size:.82rem;font-weight:700;color:#fff;cursor:pointer;transition:all .18s;}
+.btn-s:hover{background:rgba(255,255,255,.12);}
+.res-credit{font-size:.52rem;color:rgba(255,255,255,.18);text-align:center;}
+
+#toast{position:fixed;bottom:60px;left:50%;transform:translateX(-50%);background:var(--gold);color:#1A0800;border-radius:26px;padding:8px 20px;font-size:.72rem;font-weight:700;opacity:0;transition:opacity .25s;z-index:200;white-space:nowrap;pointer-events:none;box-shadow:0 5px 18px rgba(249,199,79,.35);}
+#toast.on{opacity:1;}
+.star-wrap{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twk var(--d,3s) var(--dl,0s) infinite alternate;}
+@keyframes twk{from{opacity:.1;}to{opacity:.85;}}
+
+@media print{
+  body{background:#fff!important;overflow:auto!important;}
+  #gc,.star-wrap,#sAvatar,#sQ,#toast{display:none!important;}
+  #sResult{position:static!important;opacity:1!important;pointer-events:all!important;background:#fff!important;overflow:visible!important;padding:20px!important;}
+  .res-wrap{max-width:100%!important;}
+  .rcard,.conn-card{border:1px solid #ddd!important;background:#f9f9f9!important;}
+  .animal-desc,.res-desc,.conn-card p{color:#333!important;}
+  .rcard-lbl,.conn-card h3{color:#b07800!important;}
+  .animal-name,.res-title,.res-player{color:#111!important;}
+  .res-trait{background:#eee!important;color:#444!important;}
+  .rbar-lbl{color:#333!important;}
+  .rbar-bg{background:#eee!important;}
+  .res-badge,.rbar-fill{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .btn-row{display:none!important;}
+}
+</style>
+</head>
+<body>
+<div class="star-wrap" id="stars"></div>
+<div id="toast"></div>
+<canvas id="gc"></canvas>
+
+<!-- AVATAR -->
+<div class="scr on" id="sAvatar">
+  <div class="logo">🎯 DISC Quest</div>
+  <div class="logo-sub">Teste comportamental gamificado • por Gabriel Gatto • Banco Daycoval</div>
+  <div class="sec-label">Escolha seu animal — sua escolha já revela algo sobre você</div>
+  <div class="av-grid" id="avGrid"></div>
+  <div class="nm-wrap">
+    <label>Seu nome</label>
+    <input type="text" id="nmInput" placeholder="Como posso te chamar?" maxlength="24">
+  </div>
+  <button class="btn-go" id="btnGo" disabled onclick="startGame()">▶ Iniciar Jornada</button>
+  <div class="credit">Criado por Gabriel Gatto • Banco Daycoval • RH & TA</div>
+</div>
+
+<!-- QUESTION -->
+<div class="scr" id="sQ">
+  <div class="qbox">
+    <div class="qhead">
+      <div class="qtype-row">
+        <div class="qbadge D" id="qBadge">D</div>
+        <span class="qtype-name" id="qTypeName">DOMINÂNCIA</span>
+        <span class="qcnt" id="qCnt">1 / 20</span>
+      </div>
+      <div class="qbar-bg"><div class="qbar-fill D" id="qBarFill" style="width:5%"></div></div>
+      <div class="qtxt" id="qTxt"></div>
+    </div>
+    <div class="qopts" id="qOpts"></div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="scr" id="sResult">
+  <div class="res-wrap">
+    <div class="res-trophy">🏆</div>
+    <div class="res-title">Seu Perfil Completo</div>
+    <div class="res-player" id="resPlayer"></div>
+    <div class="rcard">
+      <div class="rcard-lbl" style="color:var(--gold)">Análise do Animal Escolhido</div>
+      <div class="animal-row">
+        <div class="animal-big" id="resAnimalEmoji">🦁</div>
+        <div><div class="animal-name" id="resAnimalName">Leão</div>
+        <div class="animal-desc" id="resAnimalDesc"></div></div>
+      </div>
+    </div>
+    <div class="rcard" id="discCard">
+      <div class="rcard-lbl" id="discCardLbl" style="color:var(--gold)">Perfil DISC</div>
+      <div class="res-badge" id="resBadge"></div>
+      <div class="res-bars" id="resBars"></div>
+      <div class="res-desc" id="resDesc"></div>
+      <div class="res-traits" id="resTraits"></div>
+    </div>
+    <div class="conn-card">
+      <h3>🔗 A Conexão entre os dois</h3>
+      <p id="resConn"></p>
+    </div>
+    <div class="btn-row">
+      <button class="btn-p" id="btnRestart" onclick="restart()">↺ Jogar Novamente</button>
+      <button class="btn-s" onclick="savePDF()">📄 Salvar PDF</button>
+    </div>
+    <div class="res-credit">DISC Quest — by Gabriel Gatto • Banco Daycoval • RH & TA</div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// ANIMAIS
+// ═══════════════════════════════════════════
+const ANIMALS=[
+  {emoji:'🦁',name:'Leão',disc:'D',desc:'Quem escolhe o Leão é caracterizado pela liderança natural, autoridade e presença marcante. Tem disposição para assumir o comando, enfrenta desafios de frente e inspira as pessoas ao redor. Determinado, confiante e orientado a resultados — não tem medo de ser o primeiro a entrar em campo.'},
+  {emoji:'🐺',name:'Lobo',disc:'D',desc:'Quem escolhe o Lobo é caracterizado pela estratégia, organização e fidelidade a propósitos. Planeja antes de agir, é leal ao grupo e tem visão de longo prazo. Combina instinto com método — sabe quando avançar e quando esperar o momento certo.'},
+  {emoji:'🦋',name:'Borboleta',disc:'I',desc:'Quem escolhe a Borboleta é caracterizado pela leveza, transformação e conexão com as pessoas. Irradia entusiasmo, adapta-se com facilidade e tem talento especial para criar pontes entre mundos diferentes. Naturalmente inspirador, colore os ambientes por onde passa.'},
+  {emoji:'🦜',name:'Papagaio',disc:'I',desc:'Quem escolhe o Papagaio é caracterizado pela comunicação, expressividade e energia contagiante. Tem facilidade com palavras, adora interagir e deixa qualquer ambiente mais animado. Criativo, social e com memória afetiva aguçada — as pessoas lembram de você.'},
+  {emoji:'🐬',name:'Golfinho',disc:'S',desc:'Quem escolhe o Golfinho é caracterizado pela inteligência emocional, empatia e espírito de colaboração. Trabalha bem em equipe, cuida das relações e tem sensibilidade especial para perceber o que as pessoas precisam antes mesmo de elas falarem.'},
+  {emoji:'🦉',name:'Coruja',disc:'C',desc:'Quem escolhe a Coruja é caracterizado pela sabedoria, análise e atenção aos detalhes. Observa antes de agir, pesa informações com cuidado e tem alta exigência com qualidade. Discreto, preciso e confiável — quando fala, as pessoas ouvem.'},
+  {emoji:'🐘',name:'Elefante',disc:'S',desc:'Quem escolhe o Elefante é caracterizado pela lealdade, memória afetiva e estabilidade. Nunca esquece quem esteve ao lado, cria raízes profundas e sustenta os grupos com presença sólida. Paciente, protetor e com uma força silenciosa que move montanhas.'},
+  {emoji:'🦊',name:'Raposa',disc:'C',desc:'Quem escolhe a Raposa é caracterizado pela inteligência, adaptabilidade e pensamento estratégico. Enxerga oportunidades onde outros veem obstáculos, é criativo na resolução de problemas e navega com habilidade em situações complexas. Perspicaz e sempre dois passos à frente.'},
+];
+
+// ═══════════════════════════════════════════
+// 20 PERGUNTAS DISC
+// ═══════════════════════════════════════════
+const QS=[
+  {type:'D',text:'Em reuniões de alta pressão, você geralmente:',opts:[{t:'Toma o comando e direciona as decisões',s:{D:3}},{t:'Motiva e engaja o grupo com entusiasmo',s:{I:3}},{t:'Escuta todos antes de se posicionar',s:{S:3}},{t:'Levanta dados e faz análise da situação',s:{C:3}}]},
+  {type:'D',text:'Diante de um grande desafio profissional, você sente:',opts:[{t:'Adrenalina — é hora de mostrar do que é feito',s:{D:3}},{t:'Empolgação — adora novidades e experiências',s:{I:3}},{t:'Cautela — prefere ter apoio e segurança antes',s:{S:3}},{t:'Curiosidade — quer entender tudo antes de agir',s:{C:3}}]},
+  {type:'D',text:'Em tomadas de decisão importantes, você:',opts:[{t:'Decide rápido com base em instinto e dados',s:{D:3}},{t:'Consulta pessoas e busca consenso animado',s:{I:3}},{t:'Garante que todos estejam alinhados antes',s:{S:3}},{t:'Pesquisa exaustivamente antes de concluir',s:{C:3}}]},
+  {type:'D',text:'Numa apresentação para a alta liderança, você prioriza:',opts:[{t:'Objetividade — dados e decisões claras',s:{D:3}},{t:'Conexão — storytelling e emoção para engajar',s:{I:3}},{t:'Contexto — impacto nas pessoas e no time',s:{S:3}},{t:'Precisão — análises, fontes e metodologia',s:{C:3}}]},
+  {type:'D',text:'Quando um projeto está atrasado, você:',opts:[{t:'Assume a liderança e acelera as decisões',s:{D:3}},{t:'Motiva o time criando energia e foco coletivo',s:{I:3}},{t:'Apoia a equipe para manter harmonia',s:{S:3}},{t:'Revisa o planejamento e reorganiza prioridades',s:{C:3}}]},
+  {type:'I',text:'O que mais te motiva no trabalho?',opts:[{t:'Autonomia para tomar grandes decisões',s:{D:3}},{t:'Reconhecimento, visibilidade e aplausos',s:{I:3}},{t:'Relacionamentos genuínos e pertencimento',s:{S:3}},{t:'Fazer um trabalho impecável e correto',s:{C:3}}]},
+  {type:'I',text:'Como você age em situações de networking?',opts:[{t:'Vai direto ao ponto e busca conexões estratégicas',s:{D:3}},{t:'Adora conhecer pessoas novas e conta histórias',s:{I:3}},{t:'Prefere conexões profundas e duradouras',s:{S:3}},{t:'Observa, ouve e só se abre com quem confia',s:{C:3}}]},
+  {type:'I',text:'Como você prefere receber feedback?',opts:[{t:'Direto, rápido e focado no que melhorar',s:{D:3}},{t:'Em ambiente positivo, com reconhecimento junto',s:{I:3}},{t:'Com cuidado, em conversa tranquila e privada',s:{S:3}},{t:'Com dados concretos e exemplos específicos',s:{C:3}}]},
+  {type:'I',text:'Seu estilo de comunicar ideias é:',opts:[{t:'Direto e orientado a resultados — sem rodeios',s:{D:3}},{t:'Entusiasta, com histórias e muitos exemplos',s:{I:3}},{t:'Cuidadoso, pensando no impacto nas pessoas',s:{S:3}},{t:'Preciso, com fatos, dados e detalhes técnicos',s:{C:3}}]},
+  {type:'I',text:'Seu ambiente de trabalho ideal é:',opts:[{t:'Dinâmico, desafiador e com muita autonomia',s:{D:3}},{t:'Colaborativo, animado e cheio de interação',s:{I:3}},{t:'Estável, harmonioso e com rotinas previsíveis',s:{S:3}},{t:'Estruturado, organizado e com processos definidos',s:{C:3}}]},
+  {type:'S',text:'Quando há conflito entre colegas, você:',opts:[{t:'Enfrenta diretamente para resolver logo',s:{D:3}},{t:'Tenta desanuviar o clima com bom humor',s:{I:3}},{t:'Media as partes e busca consenso com paciência',s:{S:3}},{t:'Analisa as causas antes de qualquer ação',s:{C:3}}]},
+  {type:'S',text:'Alguém do time está desmotivado. Você:',opts:[{t:'Propõe um desafio ou meta para relançá-lo',s:{D:3}},{t:'Anima com entusiasmo e histórias de superação',s:{I:3}},{t:'Ouve, acolhe e oferece suporte emocional real',s:{S:3}},{t:'Mapeia as causas e propõe um plano de ação',s:{C:3}}]},
+  {type:'S',text:'Diante de mudanças organizacionais, você:',opts:[{t:'Abraça e lidera a transição com energia',s:{D:3}},{t:'Engaja o time e cria entusiasmo pela novidade',s:{I:3}},{t:'Aceita com calma, mas precisa de estabilidade',s:{S:3}},{t:'Quer entender cada detalhe antes de aceitar',s:{C:3}}]},
+  {type:'S',text:'Quando recebe uma crítica ao seu trabalho, você:',opts:[{t:'Rebate se discordar — defende sua posição',s:{D:3}},{t:'Ouve, mas precisa de reconhecimento também',s:{I:3}},{t:'Absorve com calma e reflete com profundidade',s:{S:3}},{t:'Analisa cada ponto criteriosamente antes de responder',s:{C:3}}]},
+  {type:'S',text:'Qual frase mais te representa como profissional?',opts:[{t:'"Feito é melhor que perfeito."',s:{D:3}},{t:'"Quem não é visto não é lembrado."',s:{I:3}},{t:'"Sozinhos vamos mais rápido; juntos, mais longe."',s:{S:3}},{t:'"Deus está nos detalhes."',s:{C:3}}]},
+  {type:'C',text:'Como você lida com prazos muito apertados?',opts:[{t:'Foca e entrega — prazos são inegociáveis',s:{D:3}},{t:'Improvisa com criatividade e energia',s:{I:3}},{t:'Pede ajuda ao time e distribui bem as tarefas',s:{S:3}},{t:'Reorganiza metodicamente todas as prioridades',s:{C:3}}]},
+  {type:'C',text:'Sua maior fortaleza como profissional é:',opts:[{t:'Coragem para tomar decisões difíceis',s:{D:3}},{t:'Capacidade de criar conexões e inspirar pessoas',s:{I:3}},{t:'Confiabilidade, comprometimento e consistência',s:{S:3}},{t:'Rigor, análise e alto padrão de qualidade',s:{C:3}}]},
+  {type:'C',text:'O que mais te incomoda num trabalho em equipe?',opts:[{t:'Lentidão e reuniões sem decisões concretas',s:{D:3}},{t:'Clima frio, sem entusiasmo ou criatividade',s:{I:3}},{t:'Conflitos constantes e falta de cooperação',s:{S:3}},{t:'Erros repetidos, falta de rigor e qualidade',s:{C:3}}]},
+  {type:'C',text:'Num processo seletivo, o que você destacaria?',opts:[{t:'Minha capacidade de gerar resultados rápidos',s:{D:3}},{t:'Minha habilidade de influenciar e engajar pessoas',s:{I:3}},{t:'Minha consistência e lealdade à equipe',s:{S:3}},{t:'Minha atenção à qualidade e precisão nos detalhes',s:{C:3}}]},
+  {type:'C',text:'Que legado você quer deixar na sua carreira?',opts:[{t:'Resultados expressivos e marcas históricas',s:{D:3}},{t:'Ter inspirado e tocado a vida das pessoas',s:{I:3}},{t:'Ter sido alguém em quem todos podiam confiar',s:{S:3}},{t:'Um trabalho de excelência com impacto real e duradouro',s:{C:3}}]},
+];
+
+const DISC_COLS={D:'#E63946',I:'#FFD650',S:'#2DC653',C:'#4361EE'};
+const DISC_NAMES={D:'DOMINÂNCIA',I:'INFLUÊNCIA',S:'ESTABILIDADE',C:'CONSCIÊNCIA'};
+const PROFILES={
+  D:{label:'DOMINANTE',color:'#E63946',tc:'#fff',desc:'Você é movido por resultados, desafios e conquistas. Liderança assertiva, capacidade de decidir sob pressão e foco inabalável em metas são suas marcas. O ponto de atenção: desenvolver escuta ativa pode ampliar ainda mais seu impacto.',traits:['Assertivo','Decisivo','Corajoso','Competitivo','Direto','Orientado a metas']},
+  I:{label:'INFLUENTE',color:'#FFD650',tc:'#1A0800',desc:'Você irradia energia, entusiasmo e magnetismo natural. Encanta com storytelling, engaja times e cria conexões genuínas onde quer que vá. O ponto de atenção: desenvolver disciplina e foco em resultados pode ser seu próximo grande diferencial.',traits:['Entusiasta','Comunicativo','Inspirador','Otimista','Criativo','Empático']},
+  S:{label:'ESTÁVEL',color:'#2DC653',tc:'#fff',desc:'Você é a âncora que todo time precisa. Combina consistência, lealdade e capacidade de criar ambientes harmoniosos de alta confiança. O ponto de atenção: desenvolver assertividade pode ampliar exponencialmente seu impacto.',traits:['Confiável','Paciente','Colaborativo','Leal','Empático','Diplomático']},
+  C:{label:'CONSCENCIOSO',color:'#4361EE',tc:'#fff',desc:'Você eleva o padrão de qualidade de tudo que toca. Analítico, rigoroso e com busca incessante por excelência em cada detalhe. O ponto de atenção: desenvolver agilidade na decisão pode potencializar ainda mais seu talento.',traits:['Analítico','Preciso','Organizado','Criterioso','Metódico','Exigente']},
+};
+
+function buildConnection(animalName,discDom,animalDisc){
+  const prof=PROFILES[discDom],aPr=PROFILES[animalDisc];
+  if(animalDisc===discDom) return `A escolha do ${animalName} reforça com precisão o seu perfil ${prof.label}. Há uma coerência profunda entre os valores que o ${animalName} representa e as características centrais do perfil ${prof.label} no DISC. Isso revela uma identidade profissional bem consolidada e consciente de seus próprios atributos.`;
+  return `Sua escolha pelo ${animalName} (associado ao perfil ${aPr.label}) combinada com seu resultado ${prof.label} no DISC revela uma personalidade multifacetada e rica. Você reúne traços complementares que tornam seu perfil especialmente valioso em ambientes que exigem tanto ${prof.label==='DOMINANTE'?'resultados e decisão rápida':prof.label==='INFLUENTE'?'inspiração e conexão':prof.label==='ESTÁVEL'?'estabilidade e colaboração':'precisão e qualidade'} quanto a riqueza trazida pelos atributos do ${animalName}.`;
+}
+
+// ═══════════════════════════════════════════
+// CANVAS + STATE
+// ═══════════════════════════════════════════
+const cv=document.getElementById('gc');
+const ctx=cv.getContext('2d');
+
+let CW,CH;
+// World: 21 tiles across virtual width
+// Camera follows character — tiles always rendered relative to camera
+const VIRTUAL_W=2200; // virtual world width px
+const NUM_TILES=21;   // 0=start, 1-20=questions, but we map 20 questions to positions
+// Tile layout: zigzag path, all at ground level or elevated
+// Positions defined in virtual coords (0..VIRTUAL_W)
+let TILES=[];
+let camX=0;      // current camera x (smooth)
+let camXTarget=0;
+let charX=0,charY=0;
+let moveAnim=null,particles=[];
+let G={av:null,name:'',scores:{D:0,I:0,S:0,C:0},qIdx:0,tilePos:0,busy:false,phase:'avatar',frame:0};
+
+function buildTiles(){
+  // 21 tiles: start + 20 question tiles, zigzag y positions
+  // All in virtual world coords
+  const TYPES=['start','D','I','S','C','D','I','S','C','D','I','S','C','D','I','S','C','D','I','S','finish'];
+  TILES=[];
+  const step=Math.round(VIRTUAL_W/(NUM_TILES-1));
+  const yOptions=[0, -80, -40, -100, -20, -90, -50, -110, -30, -70]; // relative to ground
+  for(let i=0;i<NUM_TILES;i++){
+    const vx=80+i*step;
+    const vy=yOptions[i%yOptions.length];
+    TILES.push({vx, vy, t:TYPES[i]});
+  }
+}
+buildTiles();
+
+function resize(){
+  CW=window.innerWidth; CH=window.innerHeight;
+  cv.width=CW; cv.height=CH;
+  // reset char to tile 0 screen pos if not playing
+  if(G.phase!=='playing'){
+    const {sx,sy}=tileScreen(0);
+    charX=sx; charY=sy-tileR()*1.6;
+  }
+}
+
+// Ground y in screen coords
+function groundY(){return Math.round(CH*0.72);}
+// Tile radius
+function tileR(){return Math.round(Math.min(CW,CH)*0.052);}
+
+// Convert virtual tile coords to screen coords (applying camera)
+function tileScreen(idx){
+  const t=TILES[idx];
+  return {
+    sx: Math.round(t.vx - camX),
+    sy: Math.round(groundY() + t.vy)
+  };
+}
+
+resize();
+window.addEventListener('resize',resize);
+
+// ═══════════════════════════════════════════
+// DRAW
+// ═══════════════════════════════════════════
+function drawBg(){
+  const sg=ctx.createLinearGradient(0,0,0,CH);
+  sg.addColorStop(0,'#05011A');sg.addColorStop(.55,'#0C1840');sg.addColorStop(1,'#060620');
+  ctx.fillStyle=sg; ctx.fillRect(0,0,CW,CH);
+
+  // stars (screen-space, always visible)
+  ctx.fillStyle='rgba(255,255,255,0.7)';
+  const rng=seededRng(42);
+  for(let i=0;i<60;i++){
+    const sx=rng()*CW,sy=rng()*CH*0.55,r=rng()*1.4+0.3;
+    ctx.beginPath();ctx.arc(sx,sy,r,0,Math.PI*2);ctx.fill();
+  }
+  // moon
+  ctx.beginPath();ctx.arc(CW-60,45,22,0,Math.PI*2);ctx.fillStyle='#FFF5CC';ctx.fill();
+  ctx.beginPath();ctx.arc(CW-48,41,17,0,Math.PI*2);ctx.fillStyle='#05011A';ctx.fill();
+}
+
+function seededRng(seed){let s=seed;return()=>{s=s*16807%2147483647;return(s-1)/2147483646;};}
+
+function drawGround(){
+  const gy=groundY();
+  // parallax hills
+  const hillOffset=camX*0.3;
+  ctx.beginPath();ctx.moveTo(0,CH);
+  for(let x=0;x<=CW+50;x+=8){
+    const hy=gy-65-44*Math.sin((x+hillOffset)*0.006+1.2)-18*Math.sin((x+hillOffset)*0.015);
+    x===0?ctx.moveTo(x,hy):ctx.lineTo(x,hy);
+  }
+  ctx.lineTo(CW,CH);ctx.closePath();ctx.fillStyle='#110826';ctx.fill();
+
+  const hillOffset2=camX*0.6;
+  ctx.beginPath();
+  for(let x=0;x<=CW+50;x+=8){
+    const hy=gy-30-32*Math.sin((x+hillOffset2)*0.009+0.5)-14*Math.sin((x+hillOffset2)*0.018);
+    x===0?ctx.moveTo(x,hy):ctx.lineTo(x,hy);
+  }
+  ctx.lineTo(CW,CH);ctx.lineTo(0,CH);ctx.closePath();ctx.fillStyle='#09041E';ctx.fill();
+
+  // ground
+  ctx.fillStyle='#1A0902';ctx.fillRect(0,gy+16,CW,CH);
+  ctx.fillStyle='#285018';ctx.fillRect(0,gy,CW,18);
+  // grass tufts (tile with camera)
+  const grassOff=camX%48;
+  for(let gx=-grassOff;gx<CW+48;gx+=48){
+    ctx.beginPath();
+    ctx.moveTo(gx,gy);ctx.lineTo(gx+48,gy);
+    ctx.lineTo(gx+44,gy-12);ctx.lineTo(gx+33,gy-6);ctx.lineTo(gx+24,gy-16);
+    ctx.lineTo(gx+13,gy-6);ctx.lineTo(gx+4,gy-11);
+    ctx.closePath();ctx.fillStyle='#356618';ctx.fill();
+  }
+}
+
+function drawPaths(){
+  // Draw connector lines between all tiles
+  for(let i=0;i<TILES.length-1;i++){
+    const a=tileScreen(i),b=tileScreen(i+1);
+    // skip if both are way off screen
+    if(a.sx<-200&&b.sx<-200) continue;
+    if(a.sx>CW+200&&b.sx>CW+200) continue;
+    ctx.beginPath();ctx.moveTo(a.sx,a.sy);ctx.lineTo(b.sx,b.sy);
+    ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=3;
+    ctx.setLineDash([7,5]);ctx.stroke();ctx.setLineDash([]);
+  }
+}
+
+function drawTile(idx,active,pulse){
+  const {sx,sy}=tileScreen(idx);
+  // cull off-screen
+  const R=tileR();
+  if(sx<-R*4||sx>CW+R*4) return;
+
+  const t=TILES[idx].t;
+  const cols={D:'#E63946',I:'#FFD650',S:'#2DC653',C:'#4361EE',start:'#7209B7',finish:'#F72585'};
+  const dks  ={D:'#8B1C27',I:'#B08B18',S:'#166B28',C:'#1E34A0',start:'#3D056A',finish:'#8A1250'};
+  const col=cols[t]||'#4361EE', dk=dks[t]||'#1E34A0';
+
+  // glow for active
+  if(active){
+    ctx.save();ctx.shadowColor=col;ctx.shadowBlur=16+pulse*14;
+    ctx.beginPath();ctx.arc(sx,sy,R+3,0,Math.PI*2);
+    ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.stroke();ctx.restore();
+  }
+
+  // shadow
+  ctx.beginPath();ctx.arc(sx+3,sy+5,R,0,Math.PI*2);
+  ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fill();
+
+  // body
+  const g=ctx.createRadialGradient(sx-R*.3,sy-R*.3,0,sx,sy,R);
+  g.addColorStop(0,col);g.addColorStop(1,dk);
+  ctx.beginPath();ctx.arc(sx,sy,R,0,Math.PI*2);
+  ctx.fillStyle=g;ctx.fill();
+
+  // shine
+  ctx.beginPath();ctx.arc(sx-R*.25,sy-R*.28,R*.42,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,0.16)';ctx.fill();
+
+  // border
+  ctx.beginPath();ctx.arc(sx,sy,R,0,Math.PI*2);
+  ctx.strokeStyle=active?'rgba(249,199,79,0.95)':'rgba(255,255,255,0.22)';
+  ctx.lineWidth=active?2.5:1.5;ctx.stroke();
+
+  // label
+  const lbl={start:'GO',finish:'FIM'}[t]||t;
+  const tc=t==='I'?'#1A0800':'#fff';
+  ctx.font=`900 ${Math.round(R*.75)}px Poppins,sans-serif`;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillText(lbl,sx+1,sy+2);
+  ctx.fillStyle=tc;ctx.fillText(lbl,sx,sy);
+
+  const sub={D:'Dom',I:'Inf',S:'Est',C:'Con'}[t];
+  if(sub){
+    ctx.font=`600 ${Math.round(R*.3)}px Poppins,sans-serif`;
+    ctx.fillStyle='rgba(255,255,255,0.55)';ctx.fillText(sub,sx,sy+R*.72);
+  }
+
+  // step number
+  if(idx>0&&idx<TILES.length-1){
+    const nb=Math.round(R*.34);
+    ctx.fillStyle='rgba(0,0,0,0.6)';ctx.beginPath();ctx.arc(sx+R*.72,sy-R*.72,nb,0,Math.PI*2);ctx.fill();
+    ctx.font=`700 ${Math.round(R*.28)}px Poppins,sans-serif`;
+    ctx.fillStyle='rgba(255,255,255,0.9)';ctx.fillText(idx,sx+R*.72,sy-R*.72);
+  }
+}
+
+function drawChar(px,py,av,fr){
+  if(av===null) return;
+  const animal=ANIMALS[av];
+  const R=tileR();
+  const bob=Math.sin(fr*.32)*2;
+  const leg=Math.sin(fr*.32)*7;
+  const arm=Math.sin(fr*.32)*8;
+
+  ctx.save();ctx.translate(px,py+bob);
+
+  // shadow
+  ctx.beginPath();ctx.ellipse(0,46,12,4,0,0,Math.PI*2);
+  ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fill();
+
+  // legs
+  rrC(-11,20+leg,9,20,4,'#1A1440');
+  rrC(2,  20-leg,9,20,4,'#1A1440');
+  rrC(-13,38+leg,11,5,2,'#111');
+  rrC(2,  38-leg,11,5,2,'#111');
+
+  // body
+  rrC(-14,0,28,22,6,'#4361EE');
+  rrC(-14,0,28,8, 6,'#6888F5');
+
+  // arms
+  rrC(-24,2+arm,10,16,4,'#4361EE');
+  rrC(14, 2-arm,10,16,4,'#4361EE');
+  ctx.beginPath();ctx.ellipse(-19,20+arm,6,4,0,0,Math.PI*2);ctx.fillStyle='#F0C391';ctx.fill();
+  ctx.beginPath();ctx.ellipse(19, 20-arm,6,4,0,0,Math.PI*2);ctx.fillStyle='#F0C391';ctx.fill();
+
+  // neck
+  rrC(-5,-4,10,6,3,'#F0C391');
+
+  // emoji head — large and clear
+  const efs=Math.round(R*1.0);
+  ctx.font=`${efs}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(animal.emoji,0,-16);
+
+  ctx.restore();
+}
+
+function rrC(x,y,w,h,r,fill){
+  ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
+}
+
+function drawParticles(){
+  particles=particles.filter(p=>p.life>0);
+  particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=0.15;p.life-=0.025;
+    ctx.globalAlpha=p.life;ctx.fillStyle=p.c;
+    ctx.beginPath();ctx.roundRect(p.x-p.sz/2,p.y-p.sz/2,p.sz,p.sz,2);ctx.fill();
+    ctx.globalAlpha=1;
+  });
+}
+
+function spawnP(x,y){
+  const cols=['#F9C74F','#E63946','#2DC653','#4361EE','#F72585','#fff'];
+  for(let i=0;i<22;i++){
+    const ang=Math.random()*Math.PI*2,spd=Math.random()*3.5+1.5;
+    particles.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-1.5,
+      c:cols[Math.floor(Math.random()*cols.length)],life:1,sz:Math.random()*7+3});
+  }
+}
+
+function drawHUD(){
+  // top gradient
+  const hg=ctx.createLinearGradient(0,0,0,56);
+  hg.addColorStop(0,'rgba(0,0,0,0.9)');hg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=hg;ctx.fillRect(0,0,CW,56);
+
+  ctx.font=`800 ${Math.round(CW*0.022)}px Poppins,sans-serif`;
+  ctx.fillStyle='#F9C74F';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('🎯 DISC QUEST',CW/2,15);
+
+  // score chips
+  const chips=[['D','#E63946','#fff'],['I','#FFD650','#1A0800'],['S','#2DC653','#fff'],['C','#4361EE','#fff']];
+  const cw=Math.round(CW*0.19),gap=4;
+  const tw=chips.length*cw+(chips.length-1)*gap;
+  let bx=Math.round((CW-tw)/2);
+  chips.forEach(([k,col,tc])=>{
+    ctx.beginPath();ctx.roundRect(bx,26,cw,18,5);ctx.fillStyle=col;ctx.fill();
+    ctx.font=`700 ${Math.round(CW*0.016)}px Poppins,sans-serif`;
+    ctx.fillStyle=tc;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(`${k}: ${G.scores[k]||0}`,bx+cw/2,35);
+    bx+=cw+gap;
+  });
+
+  // progress bar bottom
+  const bw=CW*0.78,bx2=(CW-bw)/2,by=CH-14;
+  ctx.beginPath();ctx.roundRect(bx2,by,bw,5,3);ctx.fillStyle='rgba(255,255,255,0.1)';ctx.fill();
+  if(G.qIdx>0){
+    const prog=(G.qIdx/QS.length)*bw;
+    ctx.beginPath();ctx.roundRect(bx2,by,prog,5,3);
+    ctx.fillStyle=DISC_COLS[QS[Math.max(0,G.qIdx-1)]?.type]||'#F9C74F';ctx.fill();
+  }
+  ctx.font=`600 ${Math.round(CW*0.014)}px Poppins,sans-serif`;
+  ctx.fillStyle='rgba(255,255,255,0.42)';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(`Pergunta ${G.qIdx} de ${QS.length}`,CW/2,by-8);
+}
+
+// ═══════════════════════════════════════════
+// MAIN LOOP
+// ═══════════════════════════════════════════
+function loop(){
+  G.frame++;
+  const pulse=(Math.sin(G.frame*.09)+1)/2;
+
+  if(G.phase==='playing'){
+    // move animation
+    if(moveAnim){
+      moveAnim.p=Math.min(1,moveAnim.p+0.04);
+      const t=1-(1-moveAnim.p)**3;
+      const jh=Math.sin(moveAnim.p*Math.PI)*(CH*0.18);
+      charX=moveAnim.fx+(moveAnim.tx-moveAnim.fx)*t;
+      charY=moveAnim.fy+(moveAnim.ty-moveAnim.fy)*t-jh;
+      if(moveAnim.p>=1){
+        charX=moveAnim.tx;charY=moveAnim.ty;
+        const cb=moveAnim.cb;moveAnim=null;cb&&cb();
+      }
+    }
+    // camera: keep character at ~38% from left, clamped to world bounds
+    const targetCam=charX-(CW*0.38);
+    camXTarget=Math.max(0,Math.min(targetCam,VIRTUAL_W-CW));
+    camX+=(camXTarget-camX)*0.07;
+  }
+
+  if(G.phase!=='result'){
+    ctx.clearRect(0,0,CW,CH);
+    drawBg();
+    drawGround();
+    drawPaths();
+    // draw ALL tiles — camera shift handles visibility
+    for(let i=0;i<TILES.length;i++) drawTile(i,i===G.tilePos,pulse);
+    drawChar(charX,charY,G.av,G.frame);
+    drawParticles();
+    drawHUD();
+  }
+  requestAnimationFrame(loop);
+}
+
+// ═══════════════════════════════════════════
+// AVATAR UI
+// ═══════════════════════════════════════════
+function buildAvatarGrid(){
+  const grid=document.getElementById('avGrid');
+  ANIMALS.forEach((a,i)=>{
+    const card=document.createElement('div');
+    card.className='av-card';card.id='avc'+i;
+    card.innerHTML=`<span class="av-emoji">${a.emoji}</span><div class="av-name">${a.name}</div>`;
+    card.onclick=()=>pickAv(i);
+    grid.appendChild(card);
+  });
+}
+function pickAv(i){
+  G.av=i;
+  document.querySelectorAll('.av-card').forEach(c=>c.classList.remove('sel'));
+  document.getElementById('avc'+i).classList.add('sel');
+  checkGo();
+}
+document.getElementById('nmInput').addEventListener('input',function(){G.name=this.value.trim();checkGo();});
+function checkGo(){document.getElementById('btnGo').disabled=!(G.av!==null&&G.name.length>=2);}
+
+// ═══════════════════════════════════════════
+// GAME FLOW
+// ═══════════════════════════════════════════
+function startGame(){
+  G.scores={D:0,I:0,S:0,C:0};G.qIdx=0;G.tilePos=0;G.busy=false;G.phase='playing';
+  // place char at tile 0 screen position
+  const {sx,sy}=tileScreen(0);
+  charX=sx;charY=sy-tileR()*1.6;
+  camX=0;camXTarget=0;
+  showScr(null);
+  setTimeout(()=>moveToTile(1,openQ),500);
+}
+
+function moveToTile(idx,cb){
+  const {sx,sy}=tileScreen(idx);
+  moveAnim={fx:charX,fy:charY,tx:sx,ty:sy-tileR()*1.6,p:0,cb};
+}
+
+// KEY FIX: after modal closes, recalculate tile screen position
+// because camera may have moved during the question
+function openQ(){
+  if(G.qIdx>=QS.length){endGame();return;}
+  G.busy=true;
+  const q=QS[G.qIdx];
+  document.getElementById('qBadge').textContent=q.type;
+  document.getElementById('qBadge').className='qbadge '+q.type;
+  document.getElementById('qTypeName').textContent=DISC_NAMES[q.type];
+  document.getElementById('qTypeName').style.color=DISC_COLS[q.type];
+  document.getElementById('qCnt').textContent=`${G.qIdx+1} / ${QS.length}`;
+  const pct=((G.qIdx+1)/QS.length)*100;
+  document.getElementById('qBarFill').style.width=pct+'%';
+  document.getElementById('qBarFill').className='qbar-fill '+q.type;
+  document.getElementById('qTxt').textContent=q.text;
+  const optsEl=document.getElementById('qOpts');
+  optsEl.innerHTML='';
+  q.opts.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='qopt';
+    btn.innerHTML=`<div class="qletter">${['A','B','C','D'][i]}</div><div class="qoptxt">${opt.t}</div>`;
+    btn.onclick=()=>pickAnswer(i);
+    optsEl.appendChild(btn);
+  });
+  showScr('sQ');
+}
+
+function pickAnswer(idx){
+  if(!G.busy) return;
+  G.busy=false;
+  const q=QS[G.qIdx];
+  const chosen=q.opts[idx];
+  Object.entries(chosen.s).forEach(([k,v])=>{G.scores[k]=(G.scores[k]||0)+v;});
+  document.querySelectorAll('.qopt').forEach((el,i)=>{el.classList.add('off');if(i===idx)el.classList.add('chosen');});
+  const nextPos=Math.min(G.tilePos+1,TILES.length-2);
+
+  setTimeout(()=>{
+    showScr(null);
+    G.qIdx++;
+    G.tilePos=nextPos;
+    showToast(`Casa ${G.tilePos+1} de ${QS.length}! 🎲`);
+    // spawn particles at current char screen pos
+    spawnP(charX,charY);
+    // recalculate destination from current camera state
+    moveToTile(nextPos,()=>{
+      if(G.qIdx>=QS.length||G.tilePos>=TILES.length-2) setTimeout(endGame,400);
+      else setTimeout(openQ,350);
+    });
+  },650);
+}
+
+// ═══════════════════════════════════════════
+// RESULT
+// ═══════════════════════════════════════════
+function endGame(){
+  G.phase='result';
+  const sc=G.scores,total=Math.max(1,Object.values(sc).reduce((a,b)=>a+b,0));
+  const dom=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0][0];
+  const prof=PROFILES[dom],animal=ANIMALS[G.av];
+
+  document.getElementById('resPlayer').textContent=`${G.name} — aqui está seu perfil completo`;
+  document.getElementById('resAnimalEmoji').textContent=animal.emoji;
+  document.getElementById('resAnimalName').textContent=animal.name;
+  document.getElementById('resAnimalDesc').textContent=animal.desc;
+  const badge=document.getElementById('resBadge');
+  badge.textContent=`★  ${prof.label}`;
+  badge.style.background=prof.color;badge.style.color=prof.tc;
+  document.getElementById('discCardLbl').style.color=prof.color;
+  document.getElementById('resBars').innerHTML=['D','I','S','C'].map(k=>{
+    const pct=Math.round(sc[k]/total*100);
+    return `<div class="rbar-row"><span class="rbar-lbl" style="color:${DISC_COLS[k]}">${k}</span><div class="rbar-bg"><div class="rbar-fill ${k}" id="rb_${k}" style="background:${DISC_COLS[k]}">${pct}%</div></div></div>`;
+  }).join('');
+  document.getElementById('resDesc').textContent=prof.desc;
+  document.getElementById('resTraits').innerHTML=prof.traits.map(t=>`<span class="res-trait" style="border:1px solid ${prof.color}45;color:${prof.color}">${t}</span>`).join('');
+  document.getElementById('resConn').textContent=buildConnection(animal.name,dom,animal.disc);
+  showScr('sResult');
+  setTimeout(()=>{
+    ['D','I','S','C'].forEach(k=>{
+      const pct=Math.round(sc[k]/total*100);
+      const el=document.getElementById('rb_'+k);
+      if(el) el.style.width=pct+'%';
+    });
+    fireFireworks();
+  },300);
+}
+
+function fireFireworks(){
+  const cols=['#F9C74F','#E63946','#2DC653','#4361EE','#F72585'];
+  for(let i=0;i<8;i++) setTimeout(()=>{
+    const x=Math.random()*window.innerWidth,y=Math.random()*window.innerHeight*.45;
+    for(let j=0;j<14;j++){
+      const d=document.createElement('div');
+      const ang=j/14*360,dist=40+Math.random()*60,col=cols[Math.floor(Math.random()*cols.length)];
+      d.style.cssText=`position:fixed;left:${x}px;top:${y}px;width:7px;height:7px;border-radius:50%;background:${col};pointer-events:none;z-index:300;transition:transform .8s ease-out,opacity .8s;`;
+      document.body.appendChild(d);
+      requestAnimationFrame(()=>{d.style.transform=`translate(${Math.cos(ang*Math.PI/180)*dist}px,${Math.sin(ang*Math.PI/180)*dist}px)`;d.style.opacity='0';});
+      setTimeout(()=>d.remove(),950);
+    }
+  },i*200);
+}
+
+function savePDF(){document.getElementById('btnRestart').style.display='none';window.print();setTimeout(()=>{document.getElementById('btnRestart').style.display='';},1000);}
+
+function restart(){
+  G={av:null,name:'',scores:{D:0,I:0,S:0,C:0},qIdx:0,tilePos:0,busy:false,phase:'avatar',frame:G.frame};
+  particles=[];camX=0;camXTarget=0;
+  const {sx,sy}=tileScreen(0);charX=sx;charY=sy-tileR()*1.6;
+  document.getElementById('nmInput').value='';
+  document.querySelectorAll('.av-card').forEach(c=>c.classList.remove('sel'));
+  document.getElementById('btnGo').disabled=true;
+  showScr('sAvatar');
+}
+
+function showScr(id){document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));if(id)document.getElementById(id).classList.add('on');}
+let toastT=null;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2000);}
+function makeStars(){const c=document.getElementById('stars');for(let i=0;i<80;i++){const st=document.createElement('div');st.className='star';const sz=Math.random()*2+.4;st.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*75}%;width:${sz}px;height:${sz}px;--d:${2+Math.random()*3}s;--dl:${Math.random()*4}s;`;c.appendChild(st);}}
+
+makeStars();buildAvatarGrid();showScr('sAvatar');loop();
+</script>
+</body>
+</html>
